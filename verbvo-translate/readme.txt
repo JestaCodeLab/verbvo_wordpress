@@ -1,0 +1,33 @@
+=== Verbvo AI Translation ===
+Contributors: verbvo
+Tags: translation, multilingual, ai, seo, languages
+Requires at least: 5.8
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 0.1.0
+License: GPLv2 or later
+
+Translate your site into more languages with Verbvo. Translated pages live at /fr/, /es/ and so on.
+
+== Description ==
+
+Verbvo translates the text of your pages with AI and lets you review it in the Verbvo dashboard. Visitors only see translations that have been approved.
+
+* Translated pages at /fr/, /es/, ... with hreflang tags for search engines
+* A language switcher: floating pill, or the [verbvo_switcher] shortcode (dropdown or list)
+* New posts and pages are reported to Verbvo for SEO autopilot
+* Optional redirect to the visitor's browser language on their first visit
+* Pages you list under Exclusions stay in the original language
+
+This plugin sends your page text to Verbvo (verbvo.com) to be translated. You need a Verbvo account and a secret key.
+
+== Installation ==
+
+1. Upload the verbvo-translate folder to /wp-content/plugins/ and activate it.
+2. Open Verbvo in the admin menu, paste your secret key (Verbvo → Developers → API keys) and save.
+3. If translated pages show a 404, open Settings → Permalinks and save once.
+
+== Changelog ==
+
+= 0.1.0 =
+* First version.

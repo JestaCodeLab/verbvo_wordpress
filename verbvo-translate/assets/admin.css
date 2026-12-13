@@ -1,0 +1,42 @@
+.verbvo-wrap{max-width:1180px}
+.verbvo-title{display:flex;align-items:center;gap:12px;margin:18px 0}
+.verbvo-title h1{font:700 24px "Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;margin:0;padding:0}
+.verbvo-mark{width:34px;height:34px;border-radius:9px;background:#0b0b0b;display:inline-flex;align-items:center;justify-content:center}
+.verbvo-version{font-size:12px;color:#50575e;background:#fff;border:1px solid #dcdcde;padding:3px 8px;border-radius:4px}
+.verbvo-status{background:#fff;border:1px solid #dcdcde;border-inline-start:4px solid #1b7a4b;padding:14px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 20px}
+.verbvo-status>div{flex:1;min-width:240px}
+.verbvo-status b{font-size:14px}
+.verbvo-status p{margin:2px 0 0;font-size:13px;color:#50575e}
+.verbvo-status.verbvo-warn{border-inline-start-color:#dba617}
+.verbvo-status.verbvo-bad{border-inline-start-color:#b32d2e}
+.verbvo-button{display:inline-block;background:#ffc400;color:#0b0b0b!important;border:0;padding:9px 14px;border-radius:6px;font:600 13px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.verbvo-button:hover{background:#e6b000}
+.verbvo-link{font-size:13px;font-weight:600;color:#8a6400;text-decoration:none}
+.verbvo-link:hover{color:#5e4400}
+.verbvo-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid #c3c4c7;margin-bottom:20px}
+.verbvo-tabs a{padding:10px 16px;font-size:14px;font-weight:600;color:#50575e;text-decoration:none;margin-bottom:-1px;border:1px solid transparent}
+.verbvo-tabs a.active{background:#fff;color:#1d2327;border-color:#c3c4c7;border-bottom-color:#fff}
+.verbvo-grid{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.verbvo-grid>.verbvo-card{flex:2 1 520px;min-width:0;padding:8px 24px}
+.verbvo-side{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.verbvo-card{background:#fff;border:1px solid #dcdcde}
+.verbvo-pad{padding:18px}
+.verbvo-pad h2{font:700 15px "Space Grotesk",system-ui,sans-serif;margin:0 0 12px;padding:0}
+.verbvo-row{display:flex;gap:24px;padding:18px 0;border-bottom:1px solid #f0f0f1;flex-wrap:wrap}
+.verbvo-row:last-of-type{border-bottom:0}
+.verbvo-row>label,.verbvo-label{flex:0 0 200px;font-weight:600;font-size:14px}
+.verbvo-field{flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.verbvo-input{width:100%;max-width:520px}
+.verbvo-mono,.verbvo-code{font:400 13px ui-monospace,Menlo,monospace}
+.verbvo-help{font-size:13px;color:#50575e;margin:0}
+.verbvo-chips{display:flex;flex-wrap:wrap;gap:8px}
+.verbvo-chip{border:1px solid #dcdcde;border-radius:999px;padding:6px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.verbvo-chip code{background:none;padding:0;color:#50575e}
+.verbvo-check{display:flex;gap:8px;align-items:center}
+.verbvo-check code{background:#f0f0f1;padding:2px 6px;font-size:12px}
+.verbvo-soon{color:#787c82}
+.verbvo-soon em{font-size:12px;color:#8a6400;background:#fff6d6;padding:2px 6px;border-radius:4px;font-style:normal;font-weight:600}
+.verbvo-save{margin:0;padding:8px 0 20px}
+.verbvo-preview{background:#f6f7f7;border:1px solid #dcdcde;border-radius:8px;height:150px;position:relative}
+.verbvo-pill{position:absolute;bottom:14px;color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.verbvo-code{display:block;margin-top:8px;background:#f0f0f1;padding:8px 10px}
