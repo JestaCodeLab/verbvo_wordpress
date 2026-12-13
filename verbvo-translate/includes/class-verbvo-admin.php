@@ -23,7 +23,8 @@ class Verbvo_Admin {
 	}
 
 	public static function menu() {
-		$icon = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="2583 -568 660 660"><path d="M2712 -248 A201 201 0 1 1 2913 -47 L2712 -47 Z" fill="none" stroke="#a7aaad" stroke-width="118" stroke-linejoin="miter"/></svg>' );
+		$icon = 'data:image/svg+xml;base64,' . base64_encode( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- A fixed icon for the menu, not user data.
+			 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="2583 -568 660 660"><path d="M2712 -248 A201 201 0 1 1 2913 -47 L2712 -47 Z" fill="none" stroke="#a7aaad" stroke-width="118" stroke-linejoin="miter"/></svg>' );
 		add_menu_page( 'Verbvo', 'Verbvo', 'manage_options', self::SLUG, array( __CLASS__, 'render' ), $icon, 58 );
 	}
 
@@ -45,15 +46,11 @@ class Verbvo_Admin {
 		set_transient( 'verbvo_notice_' . get_current_user_id(), array( $type, $message ), 60 );
 	}
 
-	private static function guard() {
+	public static function save() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You can’t do that.', 'verbvo-translate' ), 403 );
 		}
 		check_admin_referer( 'verbvo_save' );
-	}
-
-	public static function save() {
-		self::guard();
 		$tab  = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : 'general';
 		$post = wp_unslash( $_POST );
 		$new  = array();
@@ -105,7 +102,10 @@ class Verbvo_Admin {
 	}
 
 	public static function sync() {
-		self::guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You can’t do that.', 'verbvo-translate' ), 403 );
+		}
+		check_admin_referer( 'verbvo_save' );
 		list( , $error ) = Verbvo_API::sync();
 		self::notice( $error ? 'error' : 'success', $error ? $error : 'Synced with Verbvo.' );
 		wp_safe_redirect( self::url() );
@@ -119,7 +119,8 @@ class Verbvo_Admin {
 			return;
 		}
 		$tabs = array( 'general' => 'General', 'switcher' => 'Language switcher', 'exclusions' => 'Exclusions' );
-		$tab  = isset( $_GET['tab'] ) && isset( $tabs[ $_GET['tab'] ] ) ? sanitize_key( $_GET['tab'] ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification
+		$want = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification
+		$tab  = isset( $tabs[ $want ] ) ? $want : 'general';
 
 		echo '<div class="wrap verbvo-wrap">';
 		echo '<div class="verbvo-title"><span class="verbvo-mark"><svg width="22" height="22" viewBox="2583 -568 660 660" aria-hidden="true"><path d="M2712 -248 A201 201 0 1 1 2913 -47 L2712 -47 Z" fill="none" stroke="#FFC400" stroke-width="118" stroke-linejoin="miter"/></svg></span>';

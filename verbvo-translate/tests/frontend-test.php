@@ -19,6 +19,26 @@ function esc_attr__( $s ) { return $s; }
 function add_action() {} function add_filter() {} function add_shortcode() {}
 function sanitize_hex_color( $c ) { return $c; }
 define( 'YEAR_IN_SECONDS', 31536000 );
+define( 'HOUR_IN_SECONDS', 3600 );
+define( 'MINUTE_IN_SECONDS', 60 );
+$GLOBALS['transients'] = array();
+function get_transient( $k ) { return isset( $GLOBALS['transients'][ $k ] ) ? $GLOBALS['transients'][ $k ] : false; }
+function set_transient( $k, $v ) { $GLOBALS['transients'][ $k ] = $v; return true; }
+$GLOBALS['conditions'] = array();
+foreach ( array( 'is_404', 'is_search', 'is_preview', 'is_customize_preview', 'is_singular', 'is_cart', 'is_checkout', 'is_account_page' ) as $fn ) {
+	eval( "function $fn() { return ! empty( \$GLOBALS['conditions']['$fn'] ); }" );
+}
+function get_queried_object() { return $GLOBALS['post']; }
+function get_post_status( $p ) { return $p->post_status; }
+function post_password_required( $p ) { return ! empty( $p->post_password ); }
+function apply_filters( $tag, $value ) { return $value; }
+class Verbvo_API {
+	public static $calls = 0;
+	public static function translate( $texts, $lang, $page ) {
+		self::$calls++;
+		return array( array_map( function ( $t ) { return strtoupper( $t ); }, $texts ), array_map( function () { return true; }, $texts ) );
+	}
+}
 
 require __DIR__ . '/../includes/class-verbvo-languages.php';
 require __DIR__ . '/../includes/class-verbvo-settings.php';
@@ -114,4 +134,57 @@ check( 'switcher marks the current language', strpos( $html, 'lang="fr" hreflang
 check( 'switcher is not translated', strpos( $html, 'translate="no"' ) !== false, true );
 check( 'private language not offered', strpos( $html, 'Deutsch' ) === false, true );
 check( 'list style', strpos( Verbvo_Switcher::render( 'list' ), 'verbvo-list' ) !== false, true );
+
+// --- Safety -----------------------------------------------------------------------------------------------------
+request( '/fr//evil.com/path' );
+check( 'extra slashes cannot make a link to another site', $_SERVER['REQUEST_URI'], '/evil.com/path' );
+request( '/fr///' );
+check( 'only slashes after the language is the home page', $_SERVER['REQUEST_URI'], '/' );
+
+$may = new ReflectionMethod( 'Verbvo_Frontend', 'may_translate_text' );
+$may->setAccessible( true );
+$post = new stdClass();
+$post->post_status = 'publish';
+$post->post_password = '';
+$GLOBALS['post'] = $post;
+check( 'an ordinary page may be translated', $may->invoke( null ), true );
+foreach ( array( 'is_404', 'is_search', 'is_preview', 'is_cart', 'is_checkout', 'is_account_page' ) as $c ) {
+	$GLOBALS['conditions'] = array( $c => true );
+	check( "$c is never sent to Verbvo", $may->invoke( null ), false );
+}
+$GLOBALS['conditions'] = array( 'is_singular' => true );
+$post->post_status = 'draft';
+check( 'a draft is never sent', $may->invoke( null ), false );
+$post->post_status = 'private';
+check( 'a private post is never sent', $may->invoke( null ), false );
+$post->post_status = 'publish';
+$post->post_password = 'secret';
+check( 'a password-protected post is never sent', $may->invoke( null ), false );
+$post->post_password = '';
+check( 'a published post is', $may->invoke( null ), true );
+$GLOBALS['conditions'] = array();
+
+// A page can ask for at most 300 new strings, and the site at most 60 calls a minute.
+request( '/fr/big/' );
+$flag = new ReflectionProperty( 'Verbvo_Frontend', 'translate_text' );
+$flag->setAccessible( true );
+$flag->setValue( null, true );
+$strings = array_map( function ( $i ) { return "text $i"; }, range( 1, 1000 ) );
+$out = Verbvo_Frontend::translate_strings( $strings );
+check( 'at most 300 new strings per page', count( array_filter( $out, function ( $s ) { return 0 === strpos( $s, 'TEXT' ); } ) ), 300 );
+check( 'the rest stay in the original language', $out[999], 'text 1000' );
+
+$GLOBALS['transients'] = array();
+Verbvo_API::$calls = 0;
+for ( $i = 0; $i < 100; $i++ ) {
+	request( "/fr/page-$i/" );
+	Verbvo_Frontend::translate_strings( array( "unique text $i" ) );
+}
+check( 'no more than 60 calls a minute across the site', Verbvo_API::$calls, 60 );
+
+$flag->setValue( null, false );
+Verbvo_API::$calls = 0;
+check( 'a private page sends nothing', array( Verbvo_Frontend::translate_strings( array( 'Hello Jane' ) ), Verbvo_API::$calls ), array( array( 'Hello Jane' ), 0 ) );
+$flag->setValue( null, true );
+
 exit( $fails ? 1 : 0 );

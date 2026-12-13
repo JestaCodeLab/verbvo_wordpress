@@ -15,7 +15,7 @@ class Verbvo_Pages {
 		if ( 'publish' !== $new || 'publish' === $old || ! $post || 'attachment' === $post->post_type ) {
 			return;
 		}
-		if ( ! is_post_type_viewable( $post->post_type ) || ! Verbvo_Settings::is_connected() || ! Verbvo_Settings::get( 'translate_new' ) ) {
+		if ( ! empty( $post->post_password ) || ! is_post_type_viewable( $post->post_type ) || ! Verbvo_Settings::is_connected() || ! Verbvo_Settings::get( 'translate_new' ) ) {
 			return;
 		}
 		// Registering a page writes every language, which takes a while, so it happens in the background.
@@ -40,7 +40,7 @@ class Verbvo_Pages {
 
 	public static function register( $post_id ) {
 		$post = get_post( $post_id );
-		if ( ! $post || 'publish' !== $post->post_status || ! Verbvo_Settings::is_connected() ) {
+		if ( ! $post || 'publish' !== $post->post_status || post_password_required( $post ) || ! Verbvo_Settings::is_connected() ) {
 			return;
 		}
 		$page = self::describe( $post );

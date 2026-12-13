@@ -57,4 +57,18 @@ check( 'numbers-only text not sent', ! in_array( '12345', $seen, true ) );
 check( 'comment untouched', false !== strpos( $out, '<!-- Shop -->' ) );
 check( 'each string sent once', count( $seen ) === count( array_unique( $seen ) ) );
 check( 'untranslated page is byte-identical when nothing changes', Verbvo_Html::translate( $html, function ( $l ) { return $l; } ) === $html );
+
+// Hostile input must not hang or crash: the page comes back, and quickly.
+$start = microtime( true );
+$nasty = '<div ' . str_repeat( 'a="', 5000 ) . str_repeat( '<p>x</p>', 20000 ) . '<a href="' . str_repeat( '"', 30000 );
+$out   = Verbvo_Html::translate( $nasty, function ( $l ) { return $l; } );
+check( 'broken markup comes back and fast', is_string( $out ) && ( microtime( true ) - $start ) < 2, round( microtime( true ) - $start, 2 ) . 's' );
+$start = microtime( true );
+$big   = str_repeat( '<p class="x" data-a=\'1\'>Some text &amp; more <b>bold</b></p>' . "\n", 20000 );
+$out   = Verbvo_Html::translate( $big, function ( $l ) { return array_map( 'strtoupper', $l ); } );
+check( 'a 1 MB page is handled in under 2 s', strlen( $big ) > 900000 && ( microtime( true ) - $start ) < 2 && false !== strpos( $out, '<p class="x" data-a=\'1\'>SOME TEXT &amp; MORE' ), round( microtime( true ) - $start, 2 ) . 's' );
+
+// A translation can't add markup.
+$out = Verbvo_Html::translate( '<p title="a">Hello</p>', function ( $l ) { return array( '<script>alert(1)</script>', '"><img src=x onerror=alert(1)>' ); } );
+check( 'translations are escaped in text and attributes', false === strpos( $out, '<script>' ) && false === strpos( $out, '<img' ) && false !== strpos( $out, '&lt;script&gt;' ), $out );
 exit( $fails ? 1 : 0 );

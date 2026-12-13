@@ -9,11 +9,18 @@ class Verbvo_API {
 		if ( '' === $key ) {
 			return array( null, 'Add your secret key first.' );
 		}
+		// The key is a password. It only travels over https, except to a server on this computer while developing.
+		$parts = wp_parse_url( Verbvo_Settings::api_url() );
+		$local = isset( $parts['host'] ) && in_array( $parts['host'], array( 'localhost', '127.0.0.1', '::1' ), true );
+		if ( empty( $parts['scheme'] ) || ( 'https' !== $parts['scheme'] && ! $local ) ) {
+			return array( null, 'The Verbvo address must start with https://.' );
+		}
 		$args = array(
 			'method'     => $method,
 			'timeout'    => $timeout,
 			'user-agent' => 'Verbvo-WordPress/' . VERBVO_VERSION,
-			'headers'    => array( 'Authorization' => 'Bearer ' . $key ),
+			'headers'    => array( 'Authorization' => 'Bearer ' . $key, 'X-Verbvo-Client' => 'wordpress/' . VERBVO_VERSION ),
+			'redirection' => 0,
 		);
 		if ( null !== $body ) {
 			$args['headers']['Content-Type'] = 'application/json';

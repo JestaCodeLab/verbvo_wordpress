@@ -16,6 +16,9 @@ class Verbvo_Frontend {
 	/** The request as WordPress sees it: path and query, without the language. Includes the folder WordPress is in. */
 	public static $path = '/';
 
+	/** Whether this page's text may be sent to Verbvo. Private and one-off pages stay in the original language. */
+	private static $translate_text = true;
+
 	const COOKIE = 'verbvo_lang';
 
 	public static function init() {
@@ -58,7 +61,9 @@ class Verbvo_Frontend {
 		}
 
 		self::$lang = $m[1];
-		$stripped   = $base . ( isset( $m[2] ) && '' !== $m[2] ? $m[2] : '/' );
+		// Extra slashes would make "/fr//example.com" look like a link to another site.
+		$tail       = isset( $m[2] ) && '' !== $m[2] ? preg_replace( '#/{2,}#', '/', $m[2] ) : '/';
+		$stripped   = $base . $tail;
 		$full       = $stripped . ( $query ? '?' . $query : '' );
 
 		self::$path             = $full;
@@ -186,7 +191,29 @@ class Verbvo_Frontend {
 			wp_safe_redirect( self::url_for_lang( Verbvo_Settings::source_lang() ), 301 );
 			exit;
 		}
+		self::$translate_text = self::may_translate_text();
 		ob_start( array( __CLASS__, 'translate_page' ) );
+	}
+
+	/**
+	 * Pages whose text isn't sent to Verbvo. They still get translated links, so visitors stay in their language.
+	 * - 404s and searches: anyone can make up an address or a search, and each would be a new request (and new words).
+	 * - Previews, drafts, private and password-protected posts: not public.
+	 * - WooCommerce cart, checkout and account pages: they hold people's names, addresses and orders.
+	 * Use the verbvo_translate_request filter to change this.
+	 */
+	private static function may_translate_text() {
+		$allow = true;
+		if ( is_404() || is_search() || is_preview() || is_customize_preview() ) {
+			$allow = false;
+		} elseif ( is_singular() ) {
+			$post  = get_queried_object();
+			$allow = ! $post || ( 'publish' === get_post_status( $post ) && ! post_password_required( $post ) );
+		}
+		if ( $allow && function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {
+			$allow = false;
+		}
+		return (bool) apply_filters( 'verbvo_translate_request', $allow );
 	}
 
 	/** On a visitor's first visit, sends them to their browser's language if the site has it. */
@@ -207,7 +234,7 @@ class Verbvo_Frontend {
 				break;
 			}
 		}
-		setcookie( self::COOKIE, $chosen, time() + YEAR_IN_SECONDS, '/' );
+		setcookie( self::COOKIE, $chosen, array( 'expires' => time() + YEAR_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(), 'samesite' => 'Lax' ) );
 		if ( $chosen !== $source ) {
 			wp_safe_redirect( self::url_for_lang( $chosen ), 302 );
 			exit;
@@ -252,6 +279,9 @@ class Verbvo_Frontend {
 	 * don't call Verbvo; text still waiting for approval is asked for again every few minutes.
 	 */
 	public static function translate_strings( $strings ) {
+		if ( ! self::$translate_text ) {
+			return $strings;
+		}
 		$lang  = self::$lang;
 		$page  = self::page_path();
 		$stamp = md5( $lang . '|' . $page . '|' . Verbvo_Settings::cache_version() );
@@ -264,13 +294,19 @@ class Verbvo_Frontend {
 			return ! isset( $live[ $s ] ) && ! isset( $wait[ $s ] );
 		} ) );
 
+		// A page can't ask for an unlimited amount of new text in one go, and the whole site can't call Verbvo more than
+		// 60 times a minute. Together they stop anyone from running up the word count with made-up pages.
+		$missing = array_slice( $missing, 0, 300 );
+
 		if ( $missing ) {
 			$deadline = microtime( true ) + 10;
 			$changed  = false;
 			foreach ( self::batches( $missing ) as $batch ) {
-				if ( microtime( true ) > $deadline ) {
+				$calls = (int) get_transient( 'vb_budget' );
+				if ( microtime( true ) > $deadline || $calls >= 60 ) {
 					break;
 				}
+				set_transient( 'vb_budget', $calls + 1, MINUTE_IN_SECONDS );
 				$result = Verbvo_API::translate( $batch, $lang, $page );
 				if ( ! $result ) {
 					break;
@@ -322,6 +358,10 @@ class Verbvo_Frontend {
 
 	/** Tells search engines about every language of this page. */
 	public static function head() {
+		if ( Verbvo_Settings::is_connected() ) {
+			// Tells the Verbvo script tag, if it is also on this site, to stand down: a site connects one way.
+			printf( "<meta name=\"verbvo-plugin\" content=\"%s\" />\n", esc_attr( VERBVO_VERSION ) );
+		}
 		if ( ! Verbvo_Settings::is_connected() || is_404() || is_search() || self::is_excluded( self::page_path() ) ) {
 			return;
 		}
