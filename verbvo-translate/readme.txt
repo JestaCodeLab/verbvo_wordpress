@@ -4,7 +4,7 @@ Tags: translation, multilingual, ai, seo, languages
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 
 Translate your site into more languages with Verbvo. Translated pages live at /fr/, /es/ and so on.
@@ -28,6 +28,9 @@ This plugin sends your page text to Verbvo (verbvo.com) to be translated. You ne
 3. If translated pages show a 404, open Settings → Permalinks and save once.
 
 == Changelog ==
+
+= 0.2.0 =
+* Headless mode for sites whose pages are drawn by an app or a separate front end: translated content through the REST feed (?vbv_lang=fr), a field list per route, a refresh call to the front end after saves, and a verbvo_translate_string filter. Off unless VERBVO_HEADLESS is true in wp-config.php.
 
 = 0.1.0 =
 * First version.

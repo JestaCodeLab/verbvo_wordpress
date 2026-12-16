@@ -22,6 +22,10 @@ class Verbvo_Frontend {
 	const COOKIE = 'verbvo_lang';
 
 	public static function init() {
+		// Headless sites can switch off the rewriting of WordPress's own pages. Only honoured while headless mode is available.
+		if ( defined( 'VERBVO_HEADLESS' ) && VERBVO_HEADLESS && ! Verbvo_Settings::get( 'frontend' ) ) {
+			return;
+		}
 		add_action( 'plugins_loaded', array( __CLASS__, 'detect' ), 1 );
 		add_action( 'template_redirect', array( __CLASS__, 'start' ), 0 );
 		add_action( 'wp_head', array( __CLASS__, 'head' ), 1 );
@@ -282,8 +286,16 @@ class Verbvo_Frontend {
 		if ( ! self::$translate_text ) {
 			return $strings;
 		}
-		$lang  = self::$lang;
-		$page  = self::page_path();
+		list( $translated ) = self::translate_for( $strings, self::$lang, self::page_path() );
+		return $translated;
+	}
+
+	/**
+	 * The shared core: translates `$strings` into `$lang` for the page `$page` (a path, or null) and returns
+	 * array( translations, pending ), where `pending` is true when something is still waiting for approval in Verbvo.
+	 * Used by the page translator above and by the headless REST mode.
+	 */
+	public static function translate_for( $strings, $lang, $page ) {
 		$stamp = md5( $lang . '|' . $page . '|' . Verbvo_Settings::cache_version() );
 		$live  = get_transient( 'vb_t_' . $stamp );
 		$wait  = get_transient( 'vb_w_' . $stamp );
@@ -329,9 +341,15 @@ class Verbvo_Frontend {
 			}
 		}
 
-		return array_map( function ( $s ) use ( $live ) {
-			return isset( $live[ $s ] ) ? $live[ $s ] : $s;
+		$pending = false;
+		$out     = array_map( function ( $s ) use ( $live, &$pending ) {
+			if ( isset( $live[ $s ] ) ) {
+				return $live[ $s ];
+			}
+			$pending = true;
+			return $s;
 		}, $strings );
+		return array( $out, $pending );
 	}
 
 	/** Splits strings into requests the API accepts: at most 100 strings and 20,000 characters. */

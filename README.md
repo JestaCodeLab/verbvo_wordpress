@@ -15,6 +15,38 @@ The plugin is in `verbvo-translate/`. Zip that folder to install it.
 - While connected, the plugin prints `<meta name="verbvo-plugin">` in the page head. The Verbvo script tag looks for it and does nothing if it's there, so a site never runs both.
 - The key is checked, and languages and usage read, with `GET /v1/project`.
 
+## Headless mode (v0.2.0)
+
+For sites whose pages are drawn by something else (a Next.js shop, an app) and only read their content from WordPress.
+Off unless **both** are true: `define( 'VERBVO_HEADLESS', true );` in `wp-config.php`, and "Headless mode" ticked in Verbvo → Headless
+(the tab only appears when the constant is set). Existing sites that update from 0.1.0 see no change.
+
+Ask for a language on any allowed REST address with `?vbv_lang=fr` (or an `X-Verbvo-Lang: fr` header):
+
+```
+GET /wp-json/wp/v2/posts?slug=hello&vbv_lang=fr
+GET /wp-json/wc/store/v1/products?vbv_lang=fr
+```
+
+- Only public GET requests are translated. `context=edit`, errors, drafts and private posts, and the original language are left alone.
+- A language must be one of the project's public languages. Anything else is ignored.
+- Allowed routes are listed in Verbvo → Headless (default: posts, pages, Store API products). Orders, customers, users, cart, checkout and
+  comments are refused whatever the list says.
+- Which fields are translated is a per-route list (`Verbvo_Headless::field_map()`): posts and pages title, excerpt and content; products
+  name, short and long description and category names. Other plugins add routes with the `verbvo_headless_fields` filter, e.g.
+  `$map['/woodin/v1/home-banners'] = array( '*.caption' => 'text', '*.sub' => 'text' );`. Paths walk into the response; `*` is every item of a list;
+  the type is `html` (markup kept) or `text`.
+- Responses carry `X-Verbvo-Lang` and `X-Verbvo-Status: live|pending`. Text still waiting for approval comes back in the original language with
+  `pending`, so the front end can cache it briefly.
+- "Where items live" maps a route to the front-end path (`/wp/v2/posts => /insights/{slug}`), so Verbvo groups text by the page people visit and
+  new posts are reported with that address.
+- "Refresh address": after a published post is saved the plugin calls it (https only, not waiting for an answer) with
+  `Authorization: Bearer <secret>` and `{"tags":["posts","posts:<slug>"],"source":"verbvo"}`, so the front end can drop its cache.
+- Other code can translate one string: `apply_filters( 'verbvo_translate_string', 'Your order has shipped', 'fr' )`.
+- The "also translate this site's own pages at /fr/" box turns the 0.1.0 page translation off for sites nobody visits directly.
+
+Tests: `php verbvo-translate/tests/headless-test.php`.
+
 ## Settings
 
 Verbvo → General (secret key, private languages, automation), Language switcher, Exclusions.
@@ -42,6 +74,6 @@ php verbvo-translate/tests/frontend-test.php
 ## Known limits
 
 - Text is translated one piece at a time, between tags, so a sentence broken up by `<b>` or `<a>` is sent in parts.
-- Not yet: subdomain URLs, translated slugs, the Gutenberg block (use the shortcode), the WooCommerce emails, the visual editor.
+- Not yet: subdomain URLs, translated slugs, the Gutenberg block (use the shortcode), the WooCommerce emails, the visual editor. Headless mode does not tell the front end when a pending translation goes live (the front end sees it on its next fetch).
 - Page caches: translated pages are cached like any other (they have their own addresses). Exclude the `verbvo_lang` cookie from the cache when using the browser-language redirect.
 - Not tested inside a running WordPress yet.

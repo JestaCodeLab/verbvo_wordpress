@@ -28,11 +28,17 @@ class Verbvo_Pages {
 		$path      = (string) wp_parse_url( $permalink, PHP_URL_PATH );
 		$text      = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) ) );
 		$summary   = has_excerpt( $post ) ? wp_strip_all_tags( $post->post_excerpt ) : $text;
+		// Headless sites: report the page at the address people actually visit, not WordPress's own link.
+		$front = Verbvo_Headless::enabled() ? Verbvo_Headless::front_path( $post ) : null;
+		if ( $front ) {
+			$path      = $front;
+			$permalink = '';
+		}
 		return array(
 			'path'        => $path,
 			'title'       => wp_strip_all_tags( get_the_title( $post ) ),
 			'description' => wp_html_excerpt( $summary, 160, '' ),
-			'canonical'   => $permalink,
+			'canonical'   => $permalink, // Empty for a headless page: it points to itself.
 			'words'       => str_word_count( $text ),
 			'source'      => 'WordPress ' . $post->post_type,
 		);

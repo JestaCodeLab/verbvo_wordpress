@@ -18,6 +18,13 @@ class Verbvo_Settings {
 			'switcher_position'  => 'right',
 			'accent'             => '#2A4BE0',
 			'exclude'            => '',         // One path per line. Anything under it stays in the original language.
+			// Headless mode (see class-verbvo-headless.php). Does nothing unless VERBVO_HEADLESS is true in wp-config.php too.
+			'headless'           => 0,
+			'frontend'           => 1,          // 0 = don't rewrite this site's own pages at /fr/ (headless sites don't show them).
+			'headless_routes'    => "/wp/v2/posts\n/wp/v2/pages\n/wc/store/v1/products",
+			'headless_paths'     => '',         // One "route => /front-end/path/{slug}" per line.
+			'revalidate_url'     => '',         // https address on the front end that is called after a post is saved.
+			'revalidate_secret'  => '',
 		);
 	}
 

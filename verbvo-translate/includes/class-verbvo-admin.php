@@ -88,6 +88,25 @@ class Verbvo_Admin {
 			}, $lines ) );
 			$new['exclude'] = implode( "\n", array_unique( $lines ) );
 			Verbvo_Settings::bump_cache();
+		} elseif ( 'headless' === $tab && defined( 'VERBVO_HEADLESS' ) && VERBVO_HEADLESS ) {
+			$new['headless'] = empty( $post['headless'] ) ? 0 : 1;
+			$new['frontend'] = empty( $post['frontend'] ) ? 0 : 1;
+			$clean = function ( $text, $max ) {
+				$lines = preg_split( '/\R/', is_string( $text ) ? $text : '' );
+				$lines = array_filter( array_map( 'sanitize_text_field', array_map( 'trim', array_slice( $lines, 0, $max ) ) ) );
+				return implode( "\n", array_unique( $lines ) );
+			};
+			$new['headless_routes'] = $clean( isset( $post['headless_routes'] ) ? $post['headless_routes'] : '', 50 );
+			$new['headless_paths']  = $clean( isset( $post['headless_paths'] ) ? $post['headless_paths'] : '', 50 );
+			$url = isset( $post['revalidate_url'] ) ? esc_url_raw( trim( $post['revalidate_url'] ), array( 'https' ) ) : '';
+			$new['revalidate_url'] = $url;
+			$secret = isset( $post['revalidate_secret'] ) ? trim( $post['revalidate_secret'] ) : '';
+			if ( '' !== $secret ) {
+				$new['revalidate_secret'] = sanitize_text_field( $secret );
+			}
+			if ( ! empty( $post['revalidate_clear'] ) ) {
+				$new['revalidate_secret'] = '';
+			}
 		}
 
 		Verbvo_Settings::save( $new );
@@ -119,6 +138,9 @@ class Verbvo_Admin {
 			return;
 		}
 		$tabs = array( 'general' => 'General', 'switcher' => 'Language switcher', 'exclusions' => 'Exclusions' );
+		if ( defined( 'VERBVO_HEADLESS' ) && VERBVO_HEADLESS ) {
+			$tabs['headless'] = 'Headless'; // Only visible on sites that opted in in wp-config.php.
+		}
 		$want = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification
 		$tab  = isset( $tabs[ $want ] ) ? $want : 'general';
 
@@ -272,6 +294,42 @@ class Verbvo_Admin {
 		self::row( 'Colour', 'verbvo-accent' );
 		printf( '<input id="verbvo-accent" type="color" name="accent" value="%s">', esc_attr( $s['accent'] ) );
 		echo '<p class="verbvo-help">Used for the pill and the selected language.</p>';
+		self::row_end();
+
+		self::form_end();
+	}
+
+	private static function tab_headless() {
+		$s = Verbvo_Settings::all();
+		self::form_start( 'headless' );
+		echo '<p class="verbvo-help">For sites whose pages are drawn by something else (an app, a Next.js shop) and only read content from WordPress. '
+			. 'Ask for a language with <code>?vbv_lang=fr</code> on a REST address, for example <code>/wp-json/wp/v2/posts?vbv_lang=fr</code>, or send an <code>X-Verbvo-Lang</code> header. Only public, published content is translated.</p>';
+
+		self::row( 'Headless mode' );
+		printf( '<label class="verbvo-check"><input type="checkbox" name="headless" value="1"%s> Serve translated content through the REST feed</label>', checked( $s['headless'], 1, false ) );
+		printf( '<label class="verbvo-check"><input type="checkbox" name="frontend" value="1"%s> Also translate this WordPress site’s own pages at /fr/ (untick if visitors never see them)</label>', checked( $s['frontend'], 1, false ) );
+		self::row_end();
+
+		self::row( 'Routes that can be translated', 'verbvo-routes' );
+		printf( '<textarea id="verbvo-routes" name="headless_routes" rows="5" class="verbvo-input verbvo-mono" placeholder="/wp/v2/posts">%s</textarea>', esc_textarea( $s['headless_routes'] ) );
+		echo '<p class="verbvo-help">One REST route per line; anything under it is allowed. Customer, order, cart, account and user routes are never translated.</p>';
+		self::row_end();
+
+		self::row( 'Where items live on your site', 'verbvo-paths' );
+		printf( '<textarea id="verbvo-paths" name="headless_paths" rows="4" class="verbvo-input verbvo-mono" placeholder="/wp/v2/posts =&gt; /insights/{slug}&#10;/wc/store/v1/products =&gt; /product/{slug}">%s</textarea>', esc_textarea( $s['headless_paths'] ) );
+		echo '<p class="verbvo-help">So Verbvo groups each item’s text under the page people actually visit.</p>';
+		self::row_end();
+
+		self::row( 'Refresh address', 'verbvo-revalidate' );
+		printf( '<input id="verbvo-revalidate" name="revalidate_url" type="url" class="verbvo-input verbvo-mono" placeholder="https://example.com/api/revalidate" value="%s">', esc_attr( $s['revalidate_url'] ) );
+		echo '<p class="verbvo-help">Called (https only) after a post is saved, so your site doesn’t keep showing old text. Sends <code>{"tags":["posts","posts:slug"]}</code>.</p>';
+		self::row_end();
+
+		self::row( 'Refresh secret', 'verbvo-revalidate-secret' );
+		printf( '<input id="verbvo-revalidate-secret" name="revalidate_secret" type="password" autocomplete="off" class="verbvo-input verbvo-mono" placeholder="%s" value="">', esc_attr( $s['revalidate_secret'] ? 'A secret is saved. Paste a new one to replace it.' : 'Sent as Authorization: Bearer …' ) );
+		if ( $s['revalidate_secret'] ) {
+			echo '<label class="verbvo-check"><input type="checkbox" name="revalidate_clear" value="1"> Remove the saved secret</label>';
+		}
 		self::row_end();
 
 		self::form_end();
