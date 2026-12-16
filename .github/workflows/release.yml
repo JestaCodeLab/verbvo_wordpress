@@ -23,6 +23,8 @@ jobs:
         run: |
           php verbvo-translate/tests/html-test.php
           php verbvo-translate/tests/frontend-test.php
+          php verbvo-translate/tests/headless-test.php
+          php verbvo-translate/tests/switcher-test.php
 
       - name: Check the tag matches the plugin version
         run: |

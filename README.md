@@ -49,7 +49,7 @@ Tests: `php verbvo-translate/tests/headless-test.php`.
 
 ## Settings
 
-Verbvo → General (secret key, private languages, automation), Language switcher, Exclusions.
+Verbvo → General (secret key, private languages, automation), Language switcher (full names or short codes, flag left, right or none, position, colour), Exclusions.
 Developing against a local API: `define( 'VERBVO_API_URL', 'http://localhost:4000' );` and `define( 'VERBVO_APP_URL', 'http://localhost:3000' );` in `wp-config.php`.
 
 ## Tests

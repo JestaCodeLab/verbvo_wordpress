@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Verbvo AI Translation
  * Description:       Translate your WordPress site into more languages with Verbvo. Translated pages live at /fr/, /es/ and so on, with a language switcher and SEO tags.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Verbvo
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VERBVO_VERSION', '0.2.0' );
+define( 'VERBVO_VERSION', '0.3.0' );
 define( 'VERBVO_FILE', __FILE__ );
 define( 'VERBVO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'VERBVO_URL', plugin_dir_url( __FILE__ ) );
