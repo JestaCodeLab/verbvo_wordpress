@@ -1,7 +1,7 @@
-.verbvo-switcher{font:500 14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0e1116;position:relative;display:inline-block}
+.verbvo-switcher{font:inherit;font-size:14px;font-weight:500;line-height:1.4;color:#0e1116;position:relative;display:inline-block}
 .verbvo-switcher ul{list-style:none;margin:0;padding:0}
 .verbvo-switcher a{color:inherit;text-decoration:none}
-.verbvo-toggle{display:inline-flex;align-items:center;gap:8px;border:1px solid #dcdcd5;background:#fff;color:#0e1116;border-radius:8px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
+.verbvo-toggle{display:inline-flex;align-items:center;gap:8px;border:1px solid #dcdcd5;background:#fff;color:#0e1116;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .verbvo-toggle:focus-visible,.verbvo-menu a:focus-visible,.verbvo-list a:focus-visible{outline:2px solid var(--vb-accent);outline-offset:2px}
 .verbvo-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:99999;min-width:180px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(14,17,22,.18);padding:6px!important}
 .verbvo-menu[hidden]{display:none}
@@ -19,3 +19,9 @@
 .verbvo-list ul{display:flex;flex-wrap:wrap;gap:6px}
 .verbvo-list a{display:block;padding:6px 10px;border-radius:6px}
 .verbvo-list a[aria-current]{background:var(--vb-accent);color:#fff;font-weight:700}
+
+/* Flags and labels: the flag sits left or right of the name, as chosen. Flags come from the plugin's own files. */
+.verbvo-flag{width:20px;height:14px;border-radius:2px;flex:none;object-fit:cover;box-shadow:0 0 0 1px rgba(14,17,22,.12)}
+.verbvo-menu a,.verbvo-list a{display:flex;align-items:center;gap:8px}
+.verbvo-flag-right .verbvo-menu a{justify-content:space-between}
+.verbvo-floating .verbvo-flag{box-shadow:none}

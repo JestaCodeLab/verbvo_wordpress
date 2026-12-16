@@ -24,7 +24,18 @@ class Verbvo_Languages {
 		'tw' => array( 'Twi', 'Twi' ),
 	);
 
+	/** The country whose flag stands for each language (assets/flags/XX.svg). */
+	const COUNTRY = array(
+		'en' => 'GB', 'fr' => 'FR', 'es' => 'ES', 'de' => 'DE', 'it' => 'IT', 'pt' => 'PT', 'nl' => 'NL', 'pl' => 'PL', 'tr' => 'TR',
+		'ar' => 'SA', 'hi' => 'IN', 'ja' => 'JP', 'ko' => 'KR', 'zh' => 'CN', 'sw' => 'KE', 'yo' => 'NG', 'tw' => 'GH',
+	);
+
 	const RTL = array( 'ar' );
+
+	public static function country( $code ) {
+		return self::is_valid( $code ) ? self::COUNTRY[ $code ] : '';
+	}
+
 
 	public static function is_valid( $code ) {
 		return is_string( $code ) && isset( self::ALL[ $code ] );

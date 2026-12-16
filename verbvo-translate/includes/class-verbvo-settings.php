@@ -16,6 +16,8 @@ class Verbvo_Settings {
 			'auto_redirect'      => 0,
 			'switcher'           => 'floating', // floating | none (the shortcode always works).
 			'switcher_position'  => 'right',
+			'switcher_label'     => 'long',     // long (Français) | short (FR).
+			'switcher_flag'      => 'left',     // left | right | none.
 			'accent'             => '#2A4BE0',
 			'exclude'            => '',         // One path per line. Anything under it stays in the original language.
 			// Headless mode (see class-verbvo-headless.php). Does nothing unless VERBVO_HEADLESS is true in wp-config.php too.

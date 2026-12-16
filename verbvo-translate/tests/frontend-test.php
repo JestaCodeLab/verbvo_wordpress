@@ -16,6 +16,7 @@ function esc_attr( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_html( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_url( $s ) { return $s; }
 function esc_attr__( $s ) { return $s; }
+function __( $s ) { return $s; }
 function add_action() {} function add_filter() {} function add_shortcode() {}
 function sanitize_hex_color( $c ) { return $c; }
 define( 'YEAR_IN_SECONDS', 31536000 );
@@ -130,7 +131,7 @@ request( '/fr/shop/' );
 $html = Verbvo_Switcher::render( 'dropdown' );
 check( 'switcher has every public language, original first', preg_match_all( '/hreflang="(\w+)"/', $html, $m ) ? $m[1] : null, array( 'en', 'fr', 'es' ) );
 check( 'switcher links to the same page', strpos( $html, 'href="https://ex.com/es/shop/"' ) !== false && strpos( $html, 'href="https://ex.com/shop/"' ) !== false, true );
-check( 'switcher marks the current language', strpos( $html, 'lang="fr" hreflang="fr" data-verbvo-lang="fr" aria-current="true"' ) !== false, true );
+check( 'switcher marks the current language', (bool) preg_match( '/data-verbvo-lang="fr"[^>]*aria-current="true"/', $html ), true );
 check( 'switcher is not translated', strpos( $html, 'translate="no"' ) !== false, true );
 check( 'private language not offered', strpos( $html, 'Deutsch' ) === false, true );
 check( 'list style', strpos( Verbvo_Switcher::render( 'list' ), 'verbvo-list' ) !== false, true );

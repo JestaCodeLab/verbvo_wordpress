@@ -40,3 +40,4 @@
 .verbvo-preview{background:#f6f7f7;border:1px solid #dcdcde;border-radius:8px;height:150px;position:relative}
 .verbvo-pill{position:absolute;bottom:14px;color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.12)}
 .verbvo-code{display:block;margin-top:8px;background:#f0f0f1;padding:8px 10px}
+.verbvo-pill .verbvo-flag{width:20px;height:14px;border-radius:2px;vertical-align:-2px;margin:0 2px}

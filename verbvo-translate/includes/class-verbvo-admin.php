@@ -78,6 +78,8 @@ class Verbvo_Admin {
 		} elseif ( 'switcher' === $tab ) {
 			$new['switcher']          = isset( $post['switcher'] ) && 'none' === $post['switcher'] ? 'none' : 'floating';
 			$new['switcher_position'] = isset( $post['switcher_position'] ) && 'left' === $post['switcher_position'] ? 'left' : 'right';
+			$new['switcher_label']    = isset( $post['switcher_label'] ) && 'short' === $post['switcher_label'] ? 'short' : 'long';
+			$new['switcher_flag']     = isset( $post['switcher_flag'] ) && in_array( $post['switcher_flag'], array( 'right', 'none' ), true ) ? $post['switcher_flag'] : 'left';
 			$accent                   = isset( $post['accent'] ) ? sanitize_hex_color( $post['accent'] ) : '';
 			$new['accent']            = $accent ? $accent : '#2A4BE0';
 		} elseif ( 'exclusions' === $tab ) {
@@ -291,6 +293,18 @@ class Verbvo_Admin {
 		printf( '<label class="verbvo-check"><input type="radio" name="switcher_position" value="left"%s> Bottom left</label>', checked( $s['switcher_position'], 'left', false ) );
 		self::row_end();
 
+		self::row( 'Language names' );
+		printf( '<label class="verbvo-check"><input type="radio" name="switcher_label" value="long"%s> Full names (Français, Español)</label>', checked( $s['switcher_label'], 'long', false ) );
+		printf( '<label class="verbvo-check"><input type="radio" name="switcher_label" value="short"%s> Short codes (FR, ES)</label>', checked( $s['switcher_label'], 'short', false ) );
+		self::row_end();
+
+		self::row( 'Flags' );
+		printf( '<label class="verbvo-check"><input type="radio" name="switcher_flag" value="left"%s> Flag on the left of the name</label>', checked( $s['switcher_flag'], 'left', false ) );
+		printf( '<label class="verbvo-check"><input type="radio" name="switcher_flag" value="right"%s> Flag on the right of the name</label>', checked( $s['switcher_flag'], 'right', false ) );
+		printf( '<label class="verbvo-check"><input type="radio" name="switcher_flag" value="none"%s> No flags</label>', checked( $s['switcher_flag'], 'none', false ) );
+		echo '<p class="verbvo-help">The menu uses your theme’s font, so it looks like part of your site.</p>';
+		self::row_end();
+
 		self::row( 'Colour', 'verbvo-accent' );
 		printf( '<input id="verbvo-accent" type="color" name="accent" value="%s">', esc_attr( $s['accent'] ) );
 		echo '<p class="verbvo-help">Used for the pill and the selected language.</p>';
@@ -347,15 +361,20 @@ class Verbvo_Admin {
 	private static function side() {
 		$s      = Verbvo_Settings::all();
 		$source = Verbvo_Settings::source_lang();
+		$flag  = isset( $s['switcher_flag'] ) ? $s['switcher_flag'] : 'left';
+		$label = 'short' === ( isset( $s['switcher_label'] ) ? $s['switcher_label'] : 'long' ) ? strtoupper( $source ) : Verbvo_Languages::native_name( $source );
+		$img   = '<img class="verbvo-flag" src="' . esc_url( VERBVO_URL . 'assets/flags/' . Verbvo_Languages::country( $source ) . '.svg' ) . '" alt="" width="20" height="14"> ';
+		$inner = 'none' === $flag ? esc_html( $label ) : ( 'right' === $flag ? esc_html( $label ) . ' ' . $img : $img . esc_html( $label ) );
 		echo '<div class="verbvo-card verbvo-pad"><h2>Switcher preview</h2><div class="verbvo-preview">';
 		printf(
 			'<span class="verbvo-pill" style="background:%s;%s">%s ▾</span>',
 			esc_attr( $s['accent'] ),
 			'left' === $s['switcher_position'] ? 'left:14px' : 'right:14px',
-			esc_html( Verbvo_Languages::native_name( $source ) )
+			$inner // Escaped above.
 		);
 		echo '</div><p class="verbvo-help">' . ( 'floating' === $s['switcher'] ? 'Floating pill · bottom ' . esc_html( $s['switcher_position'] ) . '.' : 'Not shown automatically.' ) . ' <a href="' . esc_url( self::url( 'switcher' ) ) . '">Customize</a></p></div>';
-		echo '<div class="verbvo-card verbvo-pad"><h2>Add to a menu or page</h2><p class="verbvo-help">Use the shortcode:</p>';
-		echo '<code class="verbvo-code">[verbvo_switcher style="dropdown"]</code><code class="verbvo-code">[verbvo_switcher style="list"]</code></div>';
+		echo '<div class="verbvo-card verbvo-pad"><h2>Add to a menu or page</h2><p class="verbvo-help">Use the shortcode. It follows the settings above, and these options override them:</p>';
+		echo '<code class="verbvo-code">[verbvo_switcher style="dropdown"]</code><code class="verbvo-code">[verbvo_switcher style="list"]</code>';
+		echo '<code class="verbvo-code">[verbvo_switcher label="short" flag="right"]</code><p class="verbvo-help">label: long or short · flag: left, right or none.</p></div>';
 	}
 }
