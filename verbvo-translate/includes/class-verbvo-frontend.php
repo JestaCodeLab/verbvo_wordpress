@@ -294,13 +294,25 @@ class Verbvo_Frontend {
 	 * The shared core: translates `$strings` into `$lang` for the page `$page` (a path, or null) and returns
 	 * array( translations, pending ), where `pending` is true when something is still waiting for approval in Verbvo.
 	 * Used by the page translator above and by the headless REST mode.
+	 *
+	 * Saved translations are asked for again as soon as something is changed in Verbvo. Until the new ones arrive the
+	 * old ones are still used, so an edit never leaves a page part in the original language.
 	 */
 	public static function translate_for( $strings, $lang, $page ) {
-		$stamp = md5( $lang . '|' . $page . '|' . Verbvo_Settings::cache_version() );
-		$live  = get_transient( 'vb_t_' . $stamp );
-		$wait  = get_transient( 'vb_w_' . $stamp );
-		$live  = is_array( $live ) ? $live : array();
-		$wait  = is_array( $wait ) ? $wait : array();
+		$stamp   = md5( $lang . '|' . $page . '|' . Verbvo_Settings::cache_version() );
+		$changed_at = Verbvo_API::changed_at();
+		$saved   = get_transient( 'vb_c_' . $stamp );
+		$saved   = is_array( $saved ) ? $saved : array( 'v' => $changed_at, 'live' => array(), 'old' => array() );
+		$wait    = get_transient( 'vb_w_' . $stamp );
+		$live    = $saved['live'];
+		$old     = $saved['old'];
+		$wait    = is_array( $wait ) ? $wait : array();
+		$outdated = $saved['v'] !== $changed_at;
+		if ( $outdated ) {
+			$old  = $live + $old;
+			$live = array();
+			$wait = array();
+		}
 
 		$missing = array_values( array_filter( $strings, function ( $s ) use ( $live, $wait ) {
 			return ! isset( $live[ $s ] ) && ! isset( $wait[ $s ] );
@@ -310,9 +322,9 @@ class Verbvo_Frontend {
 		// 60 times a minute. Together they stop anyone from running up the word count with made-up pages.
 		$missing = array_slice( $missing, 0, 300 );
 
+		$changed = $outdated;
 		if ( $missing ) {
 			$deadline = microtime( true ) + 10;
-			$changed  = false;
 			foreach ( self::batches( $missing ) as $batch ) {
 				$calls = (int) get_transient( 'vb_budget' );
 				if ( microtime( true ) > $deadline || $calls >= 60 ) {
@@ -332,19 +344,23 @@ class Verbvo_Frontend {
 					} else {
 						$wait[ $original ] = 1;
 					}
+					unset( $old[ $original ] ); // Verbvo has answered for this one.
 					$changed = true;
 				}
 			}
-			if ( $changed ) {
-				set_transient( 'vb_t_' . $stamp, $live, HOUR_IN_SECONDS );
-				set_transient( 'vb_w_' . $stamp, $wait, 5 * MINUTE_IN_SECONDS );
-			}
+		}
+		if ( $changed ) {
+			set_transient( 'vb_c_' . $stamp, array( 'v' => $changed_at, 'live' => $live, 'old' => $old ), HOUR_IN_SECONDS );
+			set_transient( 'vb_w_' . $stamp, $wait, 5 * MINUTE_IN_SECONDS );
 		}
 
 		$pending = false;
-		$out     = array_map( function ( $s ) use ( $live, &$pending ) {
+		$out     = array_map( function ( $s ) use ( $live, $old, &$pending ) {
 			if ( isset( $live[ $s ] ) ) {
 				return $live[ $s ];
+			}
+			if ( isset( $old[ $s ] ) ) {
+				return $old[ $s ];
 			}
 			$pending = true;
 			return $s;

@@ -35,6 +35,7 @@ function post_password_required( $p ) { return ! empty( $p->post_password ); }
 function apply_filters( $tag, $value ) { return $value; }
 class Verbvo_API {
 	public static $calls = 0;
+	public static function changed_at() { return ''; }
 	public static function translate( $texts, $lang, $page ) {
 		self::$calls++;
 		return array( array_map( function ( $t ) { return strtoupper( $t ); }, $texts ), array_map( function () { return true; }, $texts ) );

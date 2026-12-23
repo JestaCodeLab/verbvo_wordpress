@@ -48,9 +48,13 @@ class WP_REST_Response {
 }
 
 class Verbvo_API {
-	public static $calls = 0; public static $live = true; public static $pages = array();
+	public static $calls = 0; public static $live = true; public static $pages = array(); public static $changed = ''; public static $down = false;
+	public static function changed_at() { return self::$changed; }
 	public static function translate( $texts, $lang, $page ) {
 		self::$calls++; self::$pages[] = $page;
+		if ( self::$down ) {
+			return null;
+		}
 		return array( array_map( function ( $t ) { return strtoupper( $t ); }, $texts ), array_map( function () { return Verbvo_API::$live; }, $texts ) );
 	}
 }
@@ -144,6 +148,20 @@ $r = run( '/wp/v2/posts/7', array( 'vbv_lang' => 'fr' ), array_merge( post_item(
 check( 'pending: original text', $r->get_data()['title']['rendered'], 'Brand new title' );
 check( 'pending: status header', $r->headers['X-Verbvo-Status'], 'pending' );
 Verbvo_API::$live = true;
+
+// Saved translations are asked for again once something changes in Verbvo, and kept if that fails.
+verbvo_translate_string( 'Saved line', 'fr' );
+$before = Verbvo_API::$calls;
+verbvo_translate_string( 'Saved line', 'fr' );
+check( 'unchanged: the saved copy is used', Verbvo_API::$calls, $before );
+Verbvo_API::$changed = '2026-12-23T10:00:00Z';
+Verbvo_API::$down    = true;
+check( 'changed but Verbvo is down: the old translation stays', verbvo_translate_string( 'Saved line', 'fr' ), 'SAVED LINE' );
+Verbvo_API::$down = false;
+verbvo_translate_string( 'Saved line', 'fr' );
+check( 'changed: asked for again', Verbvo_API::$calls, $before + 2 );
+verbvo_translate_string( 'Saved line', 'fr' );
+check( 'then saved again', Verbvo_API::$calls, $before + 2 );
 
 // 10. Other plugins can ask for one string.
 check( 'verbvo_translate_string', verbvo_translate_string( 'Your order has shipped', 'fr' ), 'YOUR ORDER HAS SHIPPED' );

@@ -8,7 +8,7 @@ The plugin is in `verbvo-translate/`. Zip that folder to install it.
 - The finished page is caught with output buffering, and `Verbvo_Html` sends its text (and alt, title, placeholder,
   aria-label and description meta text) to `POST /v1/translate`, then puts the translations back without touching the markup.
   Links, forms and the canonical tag are pointed at the same language.
-- Translations that are live are kept for an hour per page and language (transients). Text still waiting for approval in
+- Translations that are live are kept for an hour per page and language (transients). `GET /v1/changes` is asked at most once a minute, and after an edit or approval in Verbvo they're asked for again straight away. Text still waiting for approval in
   the dashboard is asked for again every 5 minutes, and the visitor sees the original meanwhile.
 - `hreflang` tags and the language switcher link every language of the current page.
 - Publishing a post or page schedules a background call to `POST /v1/seo/pages`.

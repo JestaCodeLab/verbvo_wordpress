@@ -51,6 +51,26 @@ class Verbvo_API {
 		return array( $data, $error );
 	}
 
+	/**
+	 * A stamp that changes when someone edits or approves a translation in Verbvo. Asked for at most once a minute;
+	 * if Verbvo can't be reached, the last answer stands.
+	 */
+	public static function changed_at() {
+		$seen = get_transient( 'vb_changed' );
+		if ( false !== $seen ) {
+			return (string) $seen;
+		}
+		list( $data ) = self::request( 'GET', '/v1/changes', null, 3 );
+		if ( is_array( $data ) ) {
+			$seen = isset( $data['changedAt'] ) ? (string) $data['changedAt'] : '';
+			update_option( 'verbvo_changed_at', $seen, false );
+		} else {
+			$seen = (string) get_option( 'verbvo_changed_at', '' );
+		}
+		set_transient( 'vb_changed', $seen, MINUTE_IN_SECONDS );
+		return $seen;
+	}
+
 	/** Translates a list of strings. Returns array( translations, live flags ) in the same order, or null on failure. */
 	public static function translate( $texts, $lang, $page, $timeout = 8 ) {
 		$body = array( 'to' => $lang, 'content' => array_values( $texts ) );

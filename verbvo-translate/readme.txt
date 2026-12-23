@@ -4,7 +4,7 @@ Tags: translation, multilingual, ai, seo, languages
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 
 Translate your site into more languages with Verbvo. Translated pages live at /fr/, /es/ and so on.
@@ -28,6 +28,9 @@ This plugin sends your page text to Verbvo (verbvo.com) to be translated. You ne
 3. If translated pages show a 404, open Settings → Permalinks and save once.
 
 == Changelog ==
+
+= 0.3.1 =
+* Edits and approvals made in Verbvo now show on the site within about a minute instead of up to an hour.
 
 = 0.3.0 =
 * Language switcher: flags (drawn from files inside the plugin, no outside requests), full names (Français) or short codes (FR), flag on the left or right of the name or none, and the menu now uses your theme's font. The shortcode takes label="long|short" and flag="left|right|none" to override the settings for one spot.
